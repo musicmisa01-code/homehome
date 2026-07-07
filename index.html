@@ -8,13 +8,54 @@
         body { font-family: sans-serif; text-align: center; background: #fffaf0; padding: 10px; margin: 0; transition: background 0.5s; }
         h1 { font-size: 1.2rem; color: #d63384; margin: 10px 0; }
         #setup { display: block; }
-        #game { display: none; }
-        .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; max-width: 500px; margin: 0 auto; }
-        .cell { aspect-ratio: 1; border: 2px solid #ffc107; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; padding: 2px; cursor: pointer; background: white; transition: 0.3s; }
+        #game { display: none; padding-bottom: 50px; }
+        
+        /* スマホに最適化したグリッド */
+        .grid { 
+            display: grid; 
+            grid-template-columns: repeat(5, 1fr); 
+            gap: 4px; 
+            width: 95%; 
+            max-width: 500px; 
+            margin: 0 auto; 
+        }
+        .cell { 
+            aspect-ratio: 1; 
+            border: 2px solid #ffc107; 
+            border-radius: 8px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-size: 0.6rem; 
+            padding: 1px; 
+            cursor: pointer; 
+            background: white; 
+            transition: 0.3s; 
+            word-break: break-all;
+        }
         .cell.checked { background: #d1e7dd; color: #0f5132; font-weight: bold; }
         .center { background: #ffc107; font-weight: bold; }
         #status { margin: 15px; font-size: 1.1rem; color: #333; }
-        button { padding: 10px 20px; font-size: 1rem; border-radius: 20px; border: none; background: #d63384; color: white; margin-top: 10px; }
+        
+        /* ボタンと入力欄の調整 */
+        #username {
+            width: 80%;
+            max-width: 400px;
+            padding: 15px 10px;
+            font-size: 1.2rem;
+            border: 2px solid #d63384;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        button { 
+            padding: 12px 25px; 
+            font-size: 1.1rem; 
+            border-radius: 30px; 
+            border: none; 
+            background: #d63384; 
+            color: white; 
+            margin-top: 20px; 
+        }
 
         /* ビンゴ達成時の全体キラキラ演出 */
         @keyframes fullSparkle {
@@ -43,6 +84,7 @@
     <div class="grid" id="bingoGrid"></div>
     <button onclick="submitBingo()">ほめほめカード送信！</button>
 </div>
+
 <!-- 音源の準備 -->
 <audio id="soundStart" src="Start.mp3" preload="auto"></audio>
 <audio id="soundClick1" src="Click1.mp3" preload="auto"></audio>
@@ -57,7 +99,7 @@
     function shuffle(array) { return array.sort(() => Math.random() - 0.5); }
 
     function startGame() {
-       document.getElementById('soundStart').play();
+        document.getElementById('soundStart').play();
         const name = document.getElementById('username').value;
         if (!name) return alert("名前を入力してね！");
         const saved = localStorage.getItem('bingo_' + name);
@@ -87,27 +129,26 @@
     }
 
     function toggle(i) {
-    const clickSounds = ['soundClick1', 'soundClick2', 'soundClick3'];
+        const clickSounds = ['soundClick1', 'soundClick2', 'soundClick3'];
         const randomIndex = Math.floor(Math.random() * clickSounds.length);
         document.getElementById(clickSounds[randomIndex]).play();
-      
-      state.checked[i] = !state.checked[i];
+        
+        state.checked[i] = !state.checked[i];
         localStorage.setItem('bingo_' + state.name, JSON.stringify(state));
         render();
     }
 
     function checkBingo() {
-        // ビンゴ判定ロジック
         let isBingo = false;
-        const b = state.checked; // 5x5の配列
+        const b = state.checked;
         const lines = [
-            [0,1,2,3,4], [5,6,7,8,9], [10,11,12,13,14], [15,16,17,18,19], [20,21,22,23,24], // 横
-            [0,5,10,15,20], [1,6,11,16,21], [2,7,12,17,22], [3,8,13,18,23], [4,9,14,19,24], // 縦
-            [0,6,12,18,24], [4,8,12,16,20] // 斜め
+            [0,1,2,3,4], [5,6,7,8,9], [10,11,12,13,14], [15,16,17,18,19], [20,21,22,23,24],
+            [0,5,10,15,20], [1,6,11,16,21], [2,7,12,17,22], [3,8,13,18,23], [4,9,14,19,24],
+            [0,6,12,18,24], [4,8,12,16,20]
         ];
         
         for (let line of lines) {
-            if (line.every(i => i === 12 || b[i])) { // 12番(真ん中)は最初からOK扱い
+            if (line.every(i => i === 12 || b[i])) {
                 isBingo = true; break;
             }
         }
@@ -116,10 +157,7 @@
         if (isBingo) {
             gameDiv.classList.add('bingo-complete');
             document.getElementById('status').innerText = "ビンゴ達成！おめでとう！";
-
-setTimeout(() => {
-                gameDiv.classList.remove('bingo-complete');
-            }, 3000);
+            setTimeout(() => { gameDiv.classList.remove('bingo-complete'); }, 3000);
         } else {
             gameDiv.classList.remove('bingo-complete');
             const count = b.filter(c => c).length;
@@ -128,7 +166,7 @@ setTimeout(() => {
     }
 
     function submitBingo() {
-       document.getElementById('soundSubmit').play();
+        document.getElementById('soundSubmit').play();
         alert("がんばったね！発表会の演奏楽しみにしているよ！");
     }
 </script>

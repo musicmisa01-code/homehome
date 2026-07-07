@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>2026音楽発表会 ほめほめBINGO!</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; background: #fffaf0; padding: 10px; margin: 0; transition: background 0.5s; }
+        h1 { font-size: 1.2rem; color: #d63384; margin: 10px 0; }
+        #setup { display: block; }
+        #game { display: none; }
+        .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; max-width: 500px; margin: 0 auto; }
+        .cell { aspect-ratio: 1; border: 2px solid #ffc107; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; padding: 2px; cursor: pointer; background: white; transition: 0.3s; }
+        .cell.checked { background: #d1e7dd; color: #0f5132; font-weight: bold; }
+        .center { background: #ffc107; font-weight: bold; }
+        #status { margin: 15px; font-size: 1.1rem; color: #333; }
+        button { padding: 10px 20px; font-size: 1rem; border-radius: 20px; border: none; background: #d63384; color: white; margin-top: 10px; }
+
+        /* ビンゴ達成時の全体キラキラ演出 */
+        @keyframes fullSparkle {
+            0% { background-color: #fffaf0; }
+            50% { background-color: #fff9c4; transform: scale(1.02); }
+            100% { background-color: #fffaf0; }
+        }
+        .bingo-complete { animation: fullSparkle 1s infinite; }
+    </style>
+</head>
+<body>
+
+<div id="setup">
+    <h1>2026音楽発表会<br>ほめほめBINGO!</h1>
+    <p style="font-size: 0.9rem; color: #555;">
+        ※お名前を入力してスタート！<br>
+        きょうだい別々の名前を入れると、それぞれで記録が保存されます。
+    </p>
+    <input type="text" id="username" placeholder="おなまえを入力してね">
+    <br><button onclick="startGame()">スタート！</button>
+</div>
+
+<div id="game">
+    <h1 id="title">ほめほめBINGO!</h1>
+    <div id="status">あと○マスでビンゴ！</div>
+    <div class="grid" id="bingoGrid"></div>
+    <button onclick="submitBingo()">ほめほめカード送信！</button>
+</div>
+<!-- 音源の準備 -->
+<audio id="soundStart" src="Start.mp3" preload="auto"></audio>
+<audio id="soundClick1" src="Click1.mp3" preload="auto"></audio>
+<audio id="soundClick2" src="Click2.mp3" preload="auto"></audio>
+<audio id="soundClick3" src="Click3.mp3" preload="auto"></audio>
+<audio id="soundSubmit" src="Submit.mp3" preload="auto"></audio>
+
+<script>
+    const items = ["朝顔の花を見つけた", "ミスっても止まらないで演奏できた", "強弱をつけて演奏できた", "メトロノームを使って練習した", "歯磨きをした", "録音・録画して演奏した", "家族の前でおじぎして演奏披露", "お教室にレッスンに行った", "楽器のお手入れをした", "5日連続で練習した", "赤い車をみつけた", "楽譜をシッカリ見た", "気持ちを込めて丁寧に演奏した", "夏休みの宿題をやった", "苦手なところだけ練習した", "発表会の曲が決まった", "爪を切った", "譜読みが最後までできた", "アイスを食べた", "家族のお手伝いをした", "暗譜ができた", "ゆっくり過ぎる位ゆっくり演奏した", "発表会の曲の好きなところを言える", "間違えないで最後まで演奏できた"];
+    let state = { name: "", board: [], checked: Array(25).fill(false) };
+
+    function shuffle(array) { return array.sort(() => Math.random() - 0.5); }
+
+    function startGame() {
+       document.getElementById('soundStart').play();
+        const name = document.getElementById('username').value;
+        if (!name) return alert("名前を入力してね！");
+        const saved = localStorage.getItem('bingo_' + name);
+        if (saved) {
+            state = JSON.parse(saved);
+        } else {
+            const shuffled = shuffle([...items]);
+            state.board = [...shuffled.slice(0, 12), "FREE", ...shuffled.slice(12)];
+            state.name = name;
+        }
+        document.getElementById('setup').style.display = 'none';
+        document.getElementById('game').style.display = 'block';
+        render();
+    }
+
+    function render() {
+        const grid = document.getElementById('bingoGrid');
+        grid.innerHTML = '';
+        state.board.forEach((text, i) => {
+            const div = document.createElement('div');
+            div.className = 'cell' + (state.checked[i] ? ' checked' : '') + (i === 12 ? ' center' : '');
+            div.innerHTML = i === 12 ? "2026 音楽発表会<br>BINGO START!" : (state.checked[i] ? text + "<br>♪" : text);
+            if (i !== 12) div.onclick = () => toggle(i);
+            grid.appendChild(div);
+        });
+        checkBingo();
+    }
+
+    function toggle(i) {
+    const clickSounds = ['soundClick1', 'soundClick2', 'soundClick3'];
+        const randomIndex = Math.floor(Math.random() * clickSounds.length);
+        document.getElementById(clickSounds[randomIndex]).play();
+      
+      state.checked[i] = !state.checked[i];
+        localStorage.setItem('bingo_' + state.name, JSON.stringify(state));
+        render();
+    }
+
+    function checkBingo() {
+        // ビンゴ判定ロジック
+        let isBingo = false;
+        const b = state.checked; // 5x5の配列
+        const lines = [
+            [0,1,2,3,4], [5,6,7,8,9], [10,11,12,13,14], [15,16,17,18,19], [20,21,22,23,24], // 横
+            [0,5,10,15,20], [1,6,11,16,21], [2,7,12,17,22], [3,8,13,18,23], [4,9,14,19,24], // 縦
+            [0,6,12,18,24], [4,8,12,16,20] // 斜め
+        ];
+        
+        for (let line of lines) {
+            if (line.every(i => i === 12 || b[i])) { // 12番(真ん中)は最初からOK扱い
+                isBingo = true; break;
+            }
+        }
+
+        const gameDiv = document.getElementById('game');
+        if (isBingo) {
+            gameDiv.classList.add('bingo-complete');
+            document.getElementById('status').innerText = "ビンゴ達成！おめでとう！";
+
+setTimeout(() => {
+                gameDiv.classList.remove('bingo-complete');
+            }, 3000);
+        } else {
+            gameDiv.classList.remove('bingo-complete');
+            const count = b.filter(c => c).length;
+            document.getElementById('status').innerText = `あと ${25 - count} マスでビンゴ！`;
+        }
+    }
+
+    function submitBingo() {
+       document.getElementById('soundSubmit').play();
+        alert("がんばったね！発表会の演奏楽しみにしているよ！");
+    }
+</script>
+</body>
+</html>
